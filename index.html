@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7A1616">
+<title>寶玄宮｜宮慶／安斗／點燈 登記收款</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="screenRoot">
+  <div id="offlineBanner" class="offline" hidden>目前沒有網路，請檢查連線後再試。</div>
+  <div id="demoBanner" class="demo-banner" hidden>練習模式：這是假資料，不會寫入寶玄宮的正式資料庫。</div>
+  <p id="boot" class="boot wrap">正在準備畫面…</p>
+
+  <div id="loginView" hidden>
+    <header class="top">
+      <div class="wrap">
+        <div class="brand">
+          <div>
+            <h1>寶玄宮</h1>
+            <div class="sub">宮慶／安斗／點燈　登記與收款</div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="card login-card">
+        <h2>志工登入</h2>
+        <p>請輸入管理員給的帳號和密碼。帳號不是電子信箱，不用加 @。</p>
+        <p id="demoLoginHint" class="hint" hidden></p>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label class="req" for="loginUser">帳號</label>
+            <input id="loginUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例如志工帳號">
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label class="req" for="loginPass">密碼</label>
+            <input id="loginPass" type="password" autocomplete="current-password" placeholder="請輸入密碼">
+          </div>
+          <p id="loginError" class="form-error" hidden role="alert"></p>
+          <div class="row-actions">
+            <button class="btn block" id="loginBtn" type="submit">登入</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="appView" hidden>
+    <header class="top">
+      <div class="wrap">
+        <div class="brand">
+          <div>
+            <h1>寶玄宮</h1>
+            <div class="sub">宮慶／安斗／點燈　登記與收款</div>
+          </div>
+          <div class="who">
+            <strong id="whoName"></strong>
+            <button type="button" class="header-btn" id="btnMyName">改顯示名稱</button>
+            <button type="button" class="header-btn" id="btnLogout">登出</button>
+          </div>
+        </div>
+        <div class="yearbox" id="yearbox">
+          <label for="yearInput">年度（民國）</label>
+          <input id="yearInput" type="number" min="100" max="200" step="1" value="115">
+          <span id="yearLabel">歲次丙午(115)年</span>
+        </div>
+        <nav class="tabs" id="eventTabs" role="tablist">
+          <button type="button" data-event="宮慶" aria-selected="true">宮慶</button>
+          <button type="button" data-event="安斗" aria-selected="false">安斗</button>
+          <button type="button" data-event="點燈" aria-selected="false">點燈</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <nav id="adminNav" class="admin-nav" hidden>
+        <button type="button" data-view="main" aria-selected="true">登記收款</button>
+        <button type="button" data-view="accounts" aria-selected="false">帳號管理</button>
+        <button type="button" data-view="audit" aria-selected="false">異動紀錄</button>
+      </nav>
+      <p id="appError" class="form-error" hidden></p>
+      <div class="row-actions" id="retryRow" hidden>
+        <button type="button" class="btn" id="btnRetry">重新整理</button>
+      </div>
+
+      <div id="mainView">
+        <p class="notice">資料存在雲端，幾位志工可以一起登記。請保持網路連線。公用手機用完請按登出。</p>
+        <p class="cutoff" id="cutoffNote" hidden></p>
+
+        <details class="card" id="priceBox">
+          <summary><h2 style="display:inline">單價設定</h2></summary>
+          <p class="hint" id="priceIntro"></p>
+          <div id="priceGong" class="grid">
+            <div class="field"><label for="price-feast">福宴（元／桌）</label><input id="price-feast" type="number" min="0" step="1" inputmode="numeric"></div>
+            <div class="field"><label for="price-noodle">壽桃麵（元／對）</label><input id="price-noodle" type="number" min="0" step="1" inputmode="numeric"></div>
+            <div class="field"><label for="price-flower">鮮花（元／對）</label><input id="price-flower" type="number" min="0" step="1" inputmode="numeric"></div>
+            <div class="field"><label for="price-fruit">水果籃（元／對）</label><input id="price-fruit" type="number" min="0" step="1" inputmode="numeric"></div>
+          </div>
+          <div id="priceLamp" class="grid" hidden>
+            <div class="field"><label for="price-fortune">財神燈（元／盞）</label><input id="price-fortune" type="number" min="0" step="1" inputmode="numeric" placeholder="留空則手填金額"></div>
+            <div class="field"><label for="price-light">光明燈（元／盞）</label><input id="price-light" type="number" min="0" step="1" inputmode="numeric" placeholder="留空則手填金額"></div>
+            <div class="field"><label for="price-taisui">太歲燈（元／盞）</label><input id="price-taisui" type="number" min="0" step="1" inputmode="numeric" placeholder="留空則手填金額"></div>
+          </div>
+          <p id="priceAndou" class="hint" hidden>安斗的項目不固定，請在每一筆登記時自己填單價。</p>
+          <div class="row-actions" id="priceActions">
+            <button type="button" class="btn sec" id="btnSavePrices">儲存單價</button>
+          </div>
+        </details>
+
+        <section class="card" id="formSection">
+          <h2 id="formTitle">新增宮慶登記</h2>
+          <form id="entryForm" autocomplete="on" novalidate>
+            <div class="grid">
+              <div class="field"><label for="fDate">活動日期</label><input id="fDate" type="date"></div>
+              <div class="field"><label class="req" for="fName">姓名</label><input id="fName" type="text" list="nameList" placeholder="必填，請照登記原文"></div>
+              <div class="field"><label for="fPhone">電話（選填）</label><input id="fPhone" type="text" inputmode="tel" placeholder="選填"></div>
+              <div class="field"><label for="fSeq">接龍序號（選填）</label><input id="fSeq" type="number" min="1" step="1" inputmode="numeric" placeholder="留空會自動往下編"></div>
+            </div>
+            <p id="serialHint" class="hint"></p>
+            <div id="quickGong" class="grid" style="margin-top:10px">
+              <div class="field"><label for="qty-feast">福宴（桌）</label><input id="qty-feast" data-gong-qty="福宴" type="number" min="0" step="1" inputmode="numeric" placeholder="桌數"></div>
+              <div class="field"><label for="qty-noodle">壽桃麵（對）</label><input id="qty-noodle" data-gong-qty="壽桃麵" type="number" min="0" step="1" inputmode="numeric" placeholder="對數"></div>
+              <div class="field"><label for="qty-flower">鮮花（對）</label><input id="qty-flower" data-gong-qty="鮮花" type="number" min="0" step="1" inputmode="numeric" placeholder="對數"></div>
+              <div class="field"><label for="qty-fruit">水果籃（對）</label><input id="qty-fruit" data-gong-qty="水果籃" type="number" min="0" step="1" inputmode="numeric" placeholder="對數"></div>
+            </div>
+            <div id="quickLamp" hidden>
+              <div class="field" style="margin-top:10px">
+                <span class="lbl req">燈別（可複選，每一種燈各成一筆）</span>
+                <div class="checks">
+                  <label><input type="checkbox" name="lampType" value="財神燈"> 財神燈</label>
+                  <label><input type="checkbox" name="lampType" value="光明燈"> 光明燈</label>
+                  <label><input type="checkbox" name="lampType" value="太歲燈"> 太歲燈</label>
+                </div>
+              </div>
+              <div class="field" style="margin-top:10px"><label for="fLampQty">數量（每一種燈）</label><input id="fLampQty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+            </div>
+            <div id="singleFields" class="grid" style="margin-top:10px" hidden>
+              <div class="field" id="singleItemSelectWrap"><label class="req" for="fItemSelect">品項</label><select id="fItemSelect"></select></div>
+              <div class="field" id="singleItemTextWrap"><label class="req" for="fItemText">品項</label><input id="fItemText" type="text" placeholder="請填這次安斗的項目"></div>
+              <div class="field"><label class="req" for="fQty">數量</label><input id="fQty" type="number" min="0" step="1" inputmode="decimal"></div>
+              <div class="field" id="fUnitPriceWrap"><label for="fUnitPrice">單價（元）</label><input id="fUnitPrice" type="number" min="0" step="1" inputmode="decimal" placeholder="填了會自動算金額"></div>
+            </div>
+            <div id="lampExtras" class="grid" style="margin-top:10px" hidden>
+              <div class="field"><label for="fBirthday">生日（自由填寫）</label><input id="fBirthday" type="text" placeholder="可填農曆、國曆或時辰"></div>
+              <div class="field span2"><label for="fAddress">地址</label><input id="fAddress" type="text" placeholder="選填"></div>
+            </div>
+            <div id="amountRow" class="field" style="margin-top:10px">
+              <label for="fAmount">應收金額（元）</label>
+              <input id="fAmount" type="number" min="0" step="1" inputmode="decimal" placeholder="依數量乘單價帶入，也可修改">
+            </div>
+            <p id="amountHint" class="hint"></p>
+            <div class="grid" style="margin-top:10px">
+              <div class="field"><label for="fStatus">收款狀態</label>
+                <select id="fStatus">
+                  <option value="no">未收</option>
+                  <option value="yes">已收</option>
+                </select>
+              </div>
+              <div class="field" id="collectorWrap" hidden><label for="fCollector">收款人</label><select id="fCollector"></select></div>
+              <div class="field span2"><label for="fNote">備註</label><textarea id="fNote" placeholder="選填"></textarea></div>
+            </div>
+            <div class="row-actions">
+              <button class="btn" id="btnSave" type="submit">儲存登記</button>
+              <button class="btn sec" id="btnSaveMore" type="button">儲存並繼續新增</button>
+              <button class="btn sec" id="btnClear" type="button">清空表單</button>
+              <button class="btn sec" id="btnCancel" type="button" hidden>取消修改</button>
+            </div>
+          </form>
+          <datalist id="nameList"></datalist>
+        </section>
+
+        <section class="card">
+          <h2>統計</h2>
+          <p id="filterNote" class="hint" hidden></p>
+          <div class="stats" id="statsBox"></div>
+          <div id="collectorStats"></div>
+        </section>
+
+        <section class="card">
+          <div class="rec-top"><h2>登記清單</h2><span id="listCount" class="meta"></span></div>
+          <div class="filters">
+            <div class="field"><label for="qName">搜尋姓名或電話</label><input id="qName" type="search" placeholder="輸入關鍵字"></div>
+            <div class="field"><label for="qItem">品項</label><select id="qItem"><option value="">全部品項</option></select></div>
+            <div class="field"><label for="qStatus">收款狀態</label>
+              <select id="qStatus"><option value="">全部</option><option value="no">未收</option><option value="yes">已收</option></select>
+            </div>
+            <div class="field"><label for="qCollector">收款人</label><select id="qCollector"><option value="">全部收款人</option></select></div>
+          </div>
+          <div class="toolbar no-print">
+            <button class="btn sec" id="btnPayFiltered" type="button">將目前篩選的未收標為已收</button>
+            <button class="btn sec" id="btnRefresh" type="button">重新整理資料</button>
+          </div>
+          <div class="list" id="listBox"></div>
+        </section>
+
+        <section class="card no-print">
+          <h2>匯出與列印</h2>
+          <p class="hint">Excel 匯出的是目前畫面上篩選後的名單。宮慶彙總與點燈名冊印的是這一年度的全部資料。</p>
+          <div class="toolbar">
+            <button class="btn" id="btnExport" type="button">匯出 Excel</button>
+            <button class="btn sec" id="btnPrintList" type="button">列印目前清單</button>
+            <button class="btn sec" id="btnPrintGong" type="button">列印宮慶彙總</button>
+            <button class="btn sec" id="btnPrintLamps" type="button">列印點燈名冊</button>
+            <select id="lampPick" aria-label="列印單一燈別">
+              <option value="">列印單一燈別…</option>
+              <option value="財神燈">只印財神燈</option>
+              <option value="光明燈">只印光明燈</option>
+              <option value="太歲燈">只印太歲燈</option>
+            </select>
+          </div>
+        </section>
+      </div>
+
+      <div id="accountsView" hidden>
+        <section class="card">
+          <h2>建立帳號</h2>
+          <p class="hint">只有管理員看得到這一頁。帳號建立後請把密碼私下交給志工，這裡不會再顯示密碼。密碼至少 8 個字。</p>
+          <form id="accountForm" novalidate>
+            <div class="grid">
+              <div class="field"><label class="req" for="newUser">帳號</label><input id="newUser" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="英數，不要加 @"></div>
+              <div class="field"><label class="req" for="newName">顯示名稱</label><input id="newName" type="text" placeholder="收據上的姓名"></div>
+              <div class="field"><label class="req" for="newPass">初始密碼</label><input id="newPass" type="text" autocomplete="new-password" placeholder="至少 8 個字"></div>
+              <div class="field"><label for="newRole">角色</label>
+                <select id="newRole"><option value="staff">志工</option><option value="admin">管理員</option></select>
+              </div>
+            </div>
+            <p style="margin-top:10px"><label><input id="newActive" type="checkbox" checked> 立即開通（可登記、可收款）</label></p>
+            <p id="accountError" class="form-error" hidden></p>
+            <div class="row-actions"><button class="btn" id="btnCreateUser" type="submit">建立帳號</button></div>
+          </form>
+        </section>
+        <section class="card">
+          <h2>現有帳號</h2>
+          <div id="accountList"></div>
+        </section>
+      </div>
+
+      <div id="auditView" hidden>
+        <section class="card">
+          <h2>異動紀錄</h2>
+          <p class="hint">這裡只顯示最近的異動，供管理員核對。紀錄由系統自動寫入。</p>
+          <div class="filters">
+            <div class="field"><label for="auditQ">搜尋</label><input id="auditQ" type="search" placeholder="姓名、操作者或品項"></div>
+          </div>
+          <div class="toolbar"><button type="button" class="btn sec" id="btnAuditRefresh">重新整理</button></div>
+          <p id="auditError" class="form-error" hidden></p>
+          <div id="auditList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+<div id="printSheets"></div>
+
+<dialog id="payDialog">
+  <form class="dlg" id="payForm">
+    <h3>指定收款人</h3>
+    <p id="payHint"></p>
+    <div class="field"><label class="req" for="payCollector">收款人</label><select id="payCollector"></select></div>
+    <div class="row-actions">
+      <button class="btn ok" id="payOk" type="submit">確定標為已收</button>
+      <button class="btn sec" id="payCancel" type="button">取消</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="nameDialog">
+  <form class="dlg" id="nameForm">
+    <h3>我的顯示名稱</h3>
+    <p class="hint">收據和收款人會用這個名字。以前已經記下來的收款人姓名不會自動改。</p>
+    <div class="field"><label class="req" for="myNameInput">顯示名稱</label><input id="myNameInput" type="text"></div>
+    <p id="nameError" class="form-error" hidden></p>
+    <div class="row-actions">
+      <button class="btn" type="submit">儲存</button>
+      <button class="btn sec" id="nameCancel" type="button">取消</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><p class="notice wrap">請開啟 JavaScript 才能使用登記收款。</p></noscript>
+<script src="supabase.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
