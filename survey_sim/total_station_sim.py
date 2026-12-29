@@ -25,7 +25,8 @@ BS = "BS-01"
 CIRCLE = {1: 0, 2: 90 * 3600}                     # 各測回度盤配置（秒）
 
 # ---------- 檢核限制 ----------
-LIM_SETTING, LIM_2C, LIM_SET, LIM_INDEX, LIM_SD = 5, 8, 5, 10, 0.002
+LIM_SETTING, LIM_2C, LIM_SET, LIM_INDEX = 5, 6, 5, 8    # 秒
+LIM_SD = 0.002                                    # 斜距誤差與較差（公尺）
 
 # ---------- 誤差模型 ----------
 SIGMA_HZ, SIGMA_ZA, SIGMA_SD = 1.5, 1.5, 0.0008   # 單次讀數中誤差：秒、秒、公尺
@@ -79,10 +80,10 @@ def observe(rng, true):
                 if face == "L":
                     o["HL"] = round(hz + two_c / 2) % FULL
                     o["ZL"] = round(za + index)
-                    o["SD"] = round(t["sd"] + rng.gauss(0, SIGMA_SD), 3)
                 else:
                     o["HR"] = round(hz + HALF - two_c / 2) % FULL
                     o["ZR"] = round(FULL - za + index)
+                o["SD" + face] = round(t["sd"] + rng.gauss(0, SIGMA_SD), 3)
     return obs
 
 
@@ -93,6 +94,8 @@ def reduce_book(obs):
         o["mean"] = (o["HL"] - o["2c"] / 2) % FULL
         o["x"] = (o["ZL"] + o["ZR"] - FULL) / 2
         o["za"] = (o["ZL"] - o["ZR"] + FULL) / 2
+        o["SD"] = (o["SDL"] + o["SDR"]) / 2
+        o["sdiff"] = round(o["SDL"] - o["SDR"], 3)
     for (s, _), o in obs.items():
         o["zero"] = (o["mean"] - obs[s, BS]["mean"]) % FULL
     for p in TARGETS:
@@ -100,6 +103,7 @@ def reduce_book(obs):
         diff = wrap(b["zero"] - a["zero"])
         for o in (a, b):
             o["setdiff"], o["angle"] = diff, (a["zero"] + diff / 2) % FULL
+            o["sd_setdiff"] = round(b["SD"] - a["SD"], 4)
     return obs
 
 
@@ -113,20 +117,25 @@ def check(obs, true):
         ("水平角 2c 差", worst(lambda k, o: o["2c"]), LIM_2C, "″"),
         ("測回差", worst(lambda k, o: o["setdiff"]), LIM_SET, "″"),
         ("天頂距指標差", worst(lambda k, o: o["x"]), LIM_INDEX, "″"),
-        ("斜距誤差", worst(lambda k, o: o["SD"] - true[k[1]]["sd"]), LIM_SD, "m"),
+        ("斜距正倒鏡較差", worst(lambda k, o: o["sdiff"]), LIM_SD, "m"),
+        ("斜距測回間較差", worst(lambda k, o: o["sd_setdiff"]), LIM_SD, "m"),
+        ("單次斜距對真值誤差", max(worst(lambda k, o: o[c] - true[k[1]]["sd"])
+                          for c in ("SDL", "SDR")), LIM_SD, "m"),
     ]
     return [(n, v, lim, u, v <= lim) for n, v, lim, u in items]
 
 
-HEAD = ["測回數", "照準點", "正鏡水平角", "倒鏡水平角", "2c差(秒)", "平均方向值", "歸零方向值",
-        "各測回平均水平夾角", "正鏡天頂距", "倒鏡天頂距", "平均天頂距", "斜距(m)"]
+HEAD = ["資料性質", "測回數", "照準點", "正鏡水平角", "倒鏡水平角", "2c差(秒)", "平均方向值",
+        "歸零方向值", "各測回平均水平夾角", "正鏡天頂距", "倒鏡天頂距", "指標差(秒)", "平均天頂距",
+        "正鏡斜距(m)", "倒鏡斜距(m)", "平均斜距(m)"]
 
 
 def rows(obs):
     for (s, p), o in obs.items():
-        yield [s, p, dms(o["HL"]), dms(o["HR"]), f"{o['2c']:+d}" if o["2c"] else "0",
+        yield ["模擬", s, p, dms(o["HL"]), dms(o["HR"]), f"{o['2c']:+d}" if o["2c"] else "0",
                dms(o["mean"], 1), dms(o["zero"], 1), dms(o["angle"], 2),
-               dms(o["ZL"]), dms(o["ZR"]), dms(o["za"], 1), f"{o['SD']:.3f}"]
+               dms(o["ZL"]), dms(o["ZR"]), f"{o['x']:+.1f}", dms(o["za"], 1),
+               f"{o['SDL']:.3f}", f"{o['SDR']:.3f}", f"{o['SD']:.4f}"]
 
 
 def md(head, body):
@@ -163,9 +172,10 @@ def main():
     md(["檢核項目", "最大絕對值", "限制", "結果"],
        [[n, f"{v:.4f} m" if u == "m" else f"{v:g}{u}", f"±{lim:g} {u}", "合格" if ok else "不合格"]
         for n, v, lim, u, ok in result])
-    md(["測回", "照準點", "2c差(″)", "測回差(″)", "指標差(″)", "斜距誤差(mm)"],
+    md(["測回", "照準點", "2c差(″)", "測回差(″)", "指標差(″)",
+        "斜距正倒鏡較差(mm)", "斜距測回間較差(mm)"],
        [[s, p, f"{o['2c']:+d}", f"{o['setdiff']:+.1f}", f"{o['x']:+.1f}",
-         f"{(o['SD'] - true[p]['sd']) * 1000:+.1f}"] for (s, p), o in obs.items()])
+         f"{o['sdiff'] * 1000:+.0f}", f"{o['sd_setdiff'] * 1000:+.1f}"] for (s, p), o in obs.items()])
 
     print("### 三角高程回算\n")
     body = []
