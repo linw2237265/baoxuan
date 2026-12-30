@@ -209,13 +209,14 @@ def book(ws, count):
 def recip(ws, src, count):
     """相鄰測站對向檢核：平距較差、高差閉合。"""
     s = f"'{src}'!"
+    last = max(7, 5 + count)                        # 只有一站時仍保留一列空範圍
     k = dict(h="center", bg=HEAD, bold=True)
     merge(ws, "A1", "H1", f"相鄰測站對向檢核（{src}）", font=KAI, size=14, h="left", bold=True)
     merge(ws, "A2", "H2", "上一站前視＝本站、本站後視＝上一站時才比對。高差已加球氣差改正（折光係數 0.14）。"
           "超過提醒值時，先查儀器高、稜鏡高是否填錯或前後視對調。", h="left")
     for r, t, v in ((3, "平距較差提醒值 (mm)", 10), (4, "高差閉合提醒值 (mm)", 20)):
         merge(ws, f"A{r}", f"C{r}", t, **k); cell(ws, f"D{r}", v, inp=True, h="center")
-    merge(ws, "E3", "H4", f'="需查："&COUNTIF(H7:H{5+count},"請查*")&" 組；正常："&COUNTIF(H7:H{5+count},"正常")&" 組"',
+    merge(ws, "E3", "H4", f'="需查："&COUNTIF(H7:H{last},"請查*")&" 組；正常："&COUNTIF(H7:H{last},"正常")&" 組"',
           h="center", bold=True)
     for col, t in zip("ABCDEFGH", ("由", "至", "往測平距(m)", "返測平距(m)", "平距較差(mm)", "往測高差(m)", "高差閉合(mm)", "判定")):
         cell(ws, f"{col}6", t, **k)
@@ -233,7 +234,7 @@ def recip(ws, src, count):
              f'IF(ABS(E{r})>$D$3,"請查：平距",IF(ABS(G{r})>$D$4,"請查：高差／儀器高／稜鏡高","正常")))))', h="center", bold=True)
         for col in "ABCDEFGH":
             ws[f"{col}{r}"].border = Border(left=thin, right=thin, top=thin, bottom=thin)
-    ref = f"H7:H{5+count}"
+    ref = f"H7:H{last}"
     for f, bg in (('H7="正常"', OK), ('LEFT(H7,2)="請查"', BAD), ('LEN(H7)>0', WAIT)):
         ws.conditional_formatting.add(ref, FormulaRule(formula=[f], fill=bg, stopIfTrue=True))
     for col, w in zip("ABCDEFGH", (11, 11, 13, 13, 13, 13, 13, 30)):
