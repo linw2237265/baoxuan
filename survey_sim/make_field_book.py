@@ -27,7 +27,8 @@ LEFT = Alignment(horizontal="left", vertical="center", wrap_text=True)
 # 限差儲存格：名稱 -> (儲存格, 標題, 預設值)
 LIMITS = [("c2", "2c 差（″）", 6), ("ix", "指標差（″）", 8), ("st", "測回差（″）", 5),
           ("sd", "斜距正倒鏡較差（mm）", 2), ("ss", "斜距測回間較差（mm）", 2),
-          ("dial", "度盤配置偏差提醒（″）", 60)]
+          ("dial", "度盤配置偏差提醒（″）", 60),
+          ("set2", "第 2 測回度盤配置（DDD.MMSS）", 90)]
 LIM = {k: f"$R${3 + i}" for i, (k, _, _) in enumerate(LIMITS)}
 
 
@@ -81,7 +82,8 @@ HEADS = ["照準點", "判定", "稜鏡高\n(m)", "水平角\nDDD.MMSS", "天頂
 def set_block(ws, no, r0):
     first = no == 1
     merged(ws, f"A{r0-3}", f"R{r0-3}",
-           f"第 {no} 測回（後視正鏡置度盤約 {'0' if first else '90'}°）", "head", align=LEFT)
+           "第 1 測回（後視正鏡置度盤約 0°）" if first else
+           f'="第 2 測回（後視正鏡置度盤約 "&TEXT({LIM["set2"]},"0.0000")&"，DDD.MMSS）"', "head", align=LEFT)
     merged(ws, f"A{r0-2}", f"C{r0-2}", "基本資料", "sub", bold=True)
     merged(ws, f"D{r0-2}", f"F{r0-2}", "正鏡（由上往下測 ↓）", "sub", bold=True)
     merged(ws, f"G{r0-2}", f"I{r0-2}", "倒鏡（由下往上測 ↑）", "sub", bold=True)
@@ -168,8 +170,9 @@ def book(ws, title, note):
            f'IF(AND({need}>=4,{good}={need}),"全部合格，可搬站","尚未完成："&{good}&"／"&{need})))',
            "calc", bold=True)
     dial = "&".join(
-        f'IF(ISNUMBER(T{r}),IF(ABS(MOD(T{r}-{base}+648000,1296000)-648000)>{LIM["dial"]},"第{k}測回後視度盤未置於約{deg}° ",""),"")'
-        for k, r, base, deg in ((1, a1, 0, 0), (2, a2, 324000, 90)))
+        f'IF(ISNUMBER(T{r}),IF(ABS(MOD(T{r}-{base}+648000,1296000)-648000)>{LIM["dial"]},"第{k}測回後視度盤偏離配置值 ",""),"")'
+        for k, r, base in ((1, a1, 0), (2, a2, "$T$9")))
+    put(ws, "T9", to_sec(LIM["set2"]), "calc", "0.0")
     merged(ws, "I8", "N8", "=" + dial, align=LEFT, color="C00000")
 
     set_block(ws, 1, S1)
@@ -296,7 +299,7 @@ GUIDE = [
     ("限差", None),
     ("預設值", "2c 差 ±6″、指標差 ±8″、測回差 ±5″、斜距 ±2 mm，為使用者指定值；等於限差視為合格。"),
     ("修改", "各手簿右上角可直接修改，請依契約規範填寫，並在觀測前設定好。"),
-    ("度盤提醒", "後視正鏡讀數偏離 0°／90° 超過 60″ 時顯示紅字，僅供提醒，不影響判定。60″ 為暫定值，可修改。"),
+    ("度盤提醒", "後視正鏡讀數偏離度盤配置值超過 60″ 時顯示紅字，僅供提醒，不影響判定。第 2 測回預設 90°，若置 270°05′40″ 就填 270.0540。"),
     ("注意事項", None),
     ("重測", "超限讀數請保留在下方「重測紀錄」，再填入重測讀數。"),
     ("後視超限", "後視的水平角會影響該測回所有歸零方向值，重測後請重新查看每一點的判定。"),
